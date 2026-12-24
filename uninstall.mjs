@@ -7,20 +7,20 @@ import { arreter, choisir } from "./src/saisie.mjs";
 const AIDE = `Usage : uninstall.sh | uninstall.cmd [options]
 
 Sans option : montre les harnais équipés et demande lesquels nettoyer.
-  --tous               retire tout, sans question
-  --harnais a,b        retire ces harnais
-  --liste              affiche ce qui serait retiré, sans rien modifier
-  --aide               affiche ce texte`;
+  --all                retire tout, sans question
+  --harness a,b        retire ces harnais
+  --list               affiche ce qui serait retiré, sans rien modifier
+  --help               affiche ce texte`;
 
 const args = process.argv.slice(2);
-const options = { tous: false, harnais: null, liste: false };
+const options = { all: false, harness: null, list: false };
 while (args.length) {
 	const a = args.shift();
-	if (a === "--aide" || a === "--help" || a === "-h") {
+	if (a === "--help" || a === "-h") {
 		console.log(AIDE);
 		process.exit(0);
-	} else if (a === "--harnais") options.harnais = (args.shift() ?? "").split(",").filter(Boolean);
-	else if (a === "--tous" || a === "--liste") options[a.slice(2)] = true;
+	} else if (a === "--harness") options.harness = (args.shift() ?? "").split(",").filter(Boolean);
+	else if (a === "--all" || a === "--list") options[a.slice(2)] = true;
 	else arreter(`Option inconnue : ${a}\n\n${AIDE}`);
 }
 
@@ -32,7 +32,7 @@ if (!Object.keys(registre).length) {
 const nomDe = (id) => HARNAIS.find((h) => h.id === id)?.nom ?? id;
 const installes = harnaisInstalles().map((id) => ({ id, nom: nomDe(id), detail: `${registre[id].length} fichier(s)` }));
 
-if (options.liste) {
+if (options.list) {
 	for (const [id, operations] of Object.entries(registre)) {
 		console.log(`\n${id === "moteur" ? "Lecteur et sons (retirés avec le dernier harnais)" : nomDe(id)}`);
 		for (const o of operations) console.log(`  ${o.type === "depot" ? "supprimer         " : "retirer nos lignes"} ${o.fichier}`);
@@ -41,12 +41,12 @@ if (options.liste) {
 }
 
 let choisis;
-if (options.harnais) {
-	const absents = options.harnais.filter((id) => !installes.some((h) => h.id === id));
-	if (absents.length || !options.harnais.length) arreter(`Harnais non installé : ${absents.join(", ") || "(vide)"}`);
-	choisis = installes.filter((h) => options.harnais.includes(h.id));
-} else if (options.tous || !installes.length) choisis = installes;
-else if (!process.stdin.isTTY) arreter("Pas de terminal interactif : utiliser --tous ou --harnais.");
+if (options.harness) {
+	const absents = options.harness.filter((id) => !installes.some((h) => h.id === id));
+	if (absents.length || !options.harness.length) arreter(`Harnais non installé : ${absents.join(", ") || "(vide)"}`);
+	choisis = installes.filter((h) => options.harness.includes(h.id));
+} else if (options.all || !installes.length) choisis = installes;
+else if (!process.stdin.isTTY) arreter("Pas de terminal interactif : utiliser --all ou --harness.");
 else {
 	choisis = await choisir("Harnais équipés", installes, "Désinstaller");
 	if (!choisis.length) process.exit(0);

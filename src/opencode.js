@@ -27,10 +27,10 @@ export const HarnessWarcraftSong = async ({ client }) => {
 			const id = input?.sessionID;
 			if (!id || enCours.has(id) || !(await estPrincipale(id))) return;
 			enCours.add(id);
-			jouer("envoi");
+			jouer("start");
 		},
 		event: async ({ event }) => {
-			if (event.type === "session.idle" && enCours.delete(event.properties?.sessionID)) jouer("fin");
+			if (event.type === "session.idle" && enCours.delete(event.properties?.sessionID)) jouer("end");
 		},
 	};
 };

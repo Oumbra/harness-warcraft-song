@@ -17,10 +17,10 @@ afterwards. Running it again updates the installation without creating duplicate
 
 | Option | Effect |
 | --- | --- |
-| `--tous` | Equip every detected harness without asking |
-| `--harnais claude,codex` | Equip these harnesses, even if they are not detected |
-| `--liste` | List the harnesses and how each one was detected |
-| `--aide` | Show the help |
+| `--all` | Equip every detected harness without asking |
+| `--harness claude,codex` | Equip these harnesses, even if they are not detected |
+| `--list` | List the harnesses and how each one was detected |
+| `--help` | Show the help |
 
 Harness names: `claude`, `pi`, `opencode`, `codex`, `copilot`, `qwen`, `goose`, `crush`, `aider`.
 The installer's messages are in French.
@@ -35,8 +35,8 @@ sounds never play twice. The `~/.sons-harnais` folder itself is left in place.
 | Windows | `uninstall.cmd` (double-clicking works) |
 | Linux | `./uninstall.sh` |
 
-It lists the equipped harnesses and asks which ones to clean. Options: `--tous` (everything, without asking),
-`--harnais claude,codex`, `--liste` (show what would be removed, change nothing), `--aide`.
+It lists the equipped harnesses and asks which ones to clean. Options: `--all` (everything, without asking),
+`--harness claude,codex`, `--list` (show what would be removed, change nothing), `--help`.
 
 Only what the installer added is removed. The installer records every change in
 `~/.harness-warcraft-song/installation.json`, and the uninstaller works from that record alone:
@@ -69,16 +69,16 @@ harness writes by itself, such as the plugin list Goose keeps in `config.yaml`, 
 - **Aider** has no hook for submitted messages and no custom commands.
 - The switch is shared: turning sounds off in one harness turns them off in all of them.
 
-Outside a harness: `node ~/.harness-warcraft-song/song.mjs toggle|on|off|etat|test` (`etat` prints the current
+Outside a harness: `node ~/.harness-warcraft-song/song.mjs toggle|on|off|status|test` (`status` prints the current
 state, `test` plays one sound of each kind).
 
 ## Sounds
 
-A file is picked at random from `sons/envoi-*.wav` at the start and from `sons/fin-*.wav` at the end. To add one,
+A file is picked at random from `sons/start-*.wav` at the start and from `sons/end-*.wav` at the end. To add one,
 put a PCM WAV file in `sons/`, then run the installer again:
 
 ```sh
-ffmpeg -i sound.mp3 -acodec pcm_s16le -ar 44100 sons/envoi-name.wav
+ffmpeg -i sound.mp3 -acodec pcm_s16le -ar 44100 sons/start-name.wav
 ```
 
 To remove one, also delete it from `~/.harness-warcraft-song/sons/`.

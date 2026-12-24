@@ -1,5 +1,5 @@
 // Sons des harnais : joue un son, ou active et coupe l'ensemble. Copié par l'installateur dans
-// ~/.harness-warcraft-song. Usage : node song.mjs play envoi|fin | toggle | on | off | etat | test
+// ~/.harness-warcraft-song. Usage : node song.mjs play start|end | toggle | on | off | status | test
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
@@ -75,11 +75,11 @@ function estBascule() {
 	}
 }
 
-const [action = "etat", evenement, option] = process.argv.slice(2);
+const [action = "status", evenement, option] = process.argv.slice(2);
 switch (action) {
 	case "play":
-		if (evenement !== "envoi" && evenement !== "fin") process.exit(1);
-		if (option === "--intercepter" && estBascule()) {
+		if (evenement !== "start" && evenement !== "end") process.exit(1);
+		if (option === "--intercept" && estBascule()) {
 			console.log(JSON.stringify({ decision: "block", reason: regler(existsSync(DRAPEAU)) }));
 			break;
 		}
@@ -94,19 +94,19 @@ switch (action) {
 	case "off":
 		console.log(regler(action === "on"));
 		break;
-	case "etat":
+	case "status":
 		console.log(etat());
 		break;
 	case "test":
 		console.log(etat());
-		jouer("envoi", true);
-		jouer("fin", true);
+		jouer("start", true);
+		jouer("end", true);
 		break;
 	case "_journal":
 		// Écrit après un délai : prouve que le processus détaché survit à la fin du hook.
 		setTimeout(() => appendFileSync(JOURNAL, `${evenement}\n`), 1000);
 		break;
 	default:
-		console.error("Usage : node song.mjs play envoi|fin | toggle | on | off | etat | test");
+		console.error("Usage : node song.mjs play start|end | toggle | on | off | status | test");
 		process.exit(1);
 }

@@ -13,8 +13,8 @@ export const DESTINATION = join(MAISON, `.${MARQUE}`);
 
 // Barres obliques et guillemets doubles : même ligne valable dans sh, cmd et PowerShell.
 const SONG = `node "${join(DESTINATION, "song.mjs").replaceAll("\\", "/")}"`;
-const ENVOI = `${SONG} play envoi`;
-const FIN = `${SONG} play fin`;
+const ENVOI = `${SONG} play start`;
+const FIN = `${SONG} play end`;
 const BASCULE = `${SONG} toggle`;
 
 const config = process.env.XDG_CONFIG_HOME || join(MAISON, ".config");
@@ -95,7 +95,7 @@ export const HARNAIS = [
 		note: "au prochain lancement, ouvrir /hooks et approuver les deux hooks : Codex les ignore sinon",
 		installer() {
 			hooksJson(join(codex, "hooks.json"), {
-				UserPromptSubmit: { type: "command", command: `${ENVOI} --intercepter`, timeout: 10 },
+				UserPromptSubmit: { type: "command", command: `${ENVOI} --intercept`, timeout: 10 },
 				Stop: { type: "command", command: FIN, timeout: 10 },
 			});
 			deposer(join(codex, "skills", "process-song", "SKILL.md"), skillModele());
@@ -131,7 +131,7 @@ export const HARNAIS = [
 				async: true,
 				timeout: 10,
 			});
-			hooksJson(join(qwen, "settings.json"), { UserPromptSubmit: hook("envoi"), Stop: hook("fin") });
+			hooksJson(join(qwen, "settings.json"), { UserPromptSubmit: hook("start"), Stop: hook("end") });
 			deposer(join(qwen, "commands", "process-song.md"), commandeMd(`!{${BASCULE}}`));
 		},
 	},
@@ -173,8 +173,8 @@ export const HARNAIS = [
 		usage: "ctrl+p puis user:process-song",
 		installer() {
 			bloc(join(config, "crush", "crushrc"), [
-				`hook add TurnStart --command '${ENVOI}' --name "${MARQUE}-envoi" --timeout 10`,
-				`hook add TurnEnd --command '${FIN}' --name "${MARQUE}-fin" --timeout 10`,
+				`hook add TurnStart --command '${ENVOI}' --name "${MARQUE}-start" --timeout 10`,
+				`hook add TurnEnd --command '${FIN}' --name "${MARQUE}-end" --timeout 10`,
 			]);
 			deposer(
 				join(config, "crush", "skills", "process-song", "SKILL.md"),

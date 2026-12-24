@@ -11,42 +11,42 @@ const RACINE = dirname(fileURLToPath(import.meta.url));
 const AIDE = `Usage : install.sh | install.cmd [options]
 
 Sans option : détecte les harnais présents et demande lesquels équiper.
-  --tous               équipe tous les harnais détectés, sans question
-  --harnais a,b        équipe ces harnais, même non détectés
-  --liste              affiche les harnais et leur détection
-  --aide               affiche ce texte
+  --all                équipe tous les harnais détectés, sans question
+  --harness a,b        équipe ces harnais, même non détectés
+  --list               affiche les harnais et leur détection
+  --help               affiche ce texte
 
 Pour retirer : uninstall.sh | uninstall.cmd
 
 Harnais : ${HARNAIS.map((h) => h.id).join(", ")}`;
 
 const args = process.argv.slice(2);
-const options = { tous: false, harnais: null, liste: false };
+const options = { all: false, harness: null, list: false };
 while (args.length) {
 	const a = args.shift();
-	if (a === "--aide" || a === "--help" || a === "-h") {
+	if (a === "--help" || a === "-h") {
 		console.log(AIDE);
 		process.exit(0);
-	} else if (a === "--harnais") options.harnais = (args.shift() ?? "").split(",").filter(Boolean);
-	else if (a === "--tous" || a === "--liste") options[a.slice(2)] = true;
+	} else if (a === "--harness") options.harness = (args.shift() ?? "").split(",").filter(Boolean);
+	else if (a === "--all" || a === "--list") options[a.slice(2)] = true;
 	else arreter(`Option inconnue : ${a}\n\n${AIDE}`);
 }
 
 const etats = HARNAIS.map((h) => ({ ...h, raison: detecter(h) }));
-if (options.liste) {
+if (options.list) {
 	for (const h of etats) console.log(`${h.id.padEnd(10)} ${h.raison ?? "non détecté"}`);
 	process.exit(0);
 }
 
 let choisis;
 const detectes = etats.filter((h) => h.raison);
-if (options.harnais) {
-	const inconnus = options.harnais.filter((id) => !etats.some((h) => h.id === id));
-	if (inconnus.length || !options.harnais.length) arreter(`Harnais inconnu : ${inconnus.join(", ") || "(vide)"}\n\n${AIDE}`);
-	choisis = etats.filter((h) => options.harnais.includes(h.id));
-} else if (!detectes.length) arreter("Aucun harnais détecté. Pour forcer : --harnais <nom>.");
-else if (options.tous) choisis = detectes;
-else if (!process.stdin.isTTY) arreter("Pas de terminal interactif : utiliser --tous ou --harnais.");
+if (options.harness) {
+	const inconnus = options.harness.filter((id) => !etats.some((h) => h.id === id));
+	if (inconnus.length || !options.harness.length) arreter(`Harnais inconnu : ${inconnus.join(", ") || "(vide)"}\n\n${AIDE}`);
+	choisis = etats.filter((h) => options.harness.includes(h.id));
+} else if (!detectes.length) arreter("Aucun harnais détecté. Pour forcer : --harness <nom>.");
+else if (options.all) choisis = detectes;
+else if (!process.stdin.isTTY) arreter("Pas de terminal interactif : utiliser --all ou --harness.");
 else choisis = await choisir("Harnais détectés", detectes.map((h) => ({ ...h, detail: h.raison })), "Équiper");
 if (!choisis.length) process.exit(0);
 

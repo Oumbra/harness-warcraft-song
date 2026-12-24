@@ -6,7 +6,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const SONG = join(homedir(), ".harness-warcraft-song", "song.mjs");
 
-function jouer(evenement: "envoi" | "fin") {
+function jouer(evenement: "start" | "end") {
 	spawn("node", [SONG, "play", evenement], { detached: true, stdio: "ignore", windowsHide: true })
 		.on("error", () => {})
 		.unref();
@@ -18,13 +18,13 @@ export default function (pi: ExtensionAPI) {
 	pi.on("agent_start", () => {
 		if (enCours) return; // reprise automatique ou message en file : même traitement
 		enCours = true;
-		jouer("envoi");
+		jouer("start");
 	});
 
 	pi.on("agent_settled", (event) => {
 		if (!enCours) return;
 		enCours = false;
-		if (!event.aborted) jouer("fin");
+		if (!event.aborted) jouer("end");
 	});
 
 	pi.on("session_start", () => {
