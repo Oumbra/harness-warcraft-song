@@ -126,3 +126,8 @@ Not tested yet:
 - Uninstalling with the real CLIs: covered by the automated tests only.
 - Audible playback on Linux: the WSL instance used had no audio server.
 - The harnesses themselves running on Linux.
+
+## License
+
+The code is released under the [MIT License](LICENSE). The license does not cover the sound files in `sons/`, which
+belong to Blizzard Entertainment.
