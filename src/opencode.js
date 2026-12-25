@@ -6,7 +6,7 @@ import { join } from "node:path";
 const SONG = join(homedir(), ".harness-warcraft-song", "song.mjs");
 
 function jouer(evenement) {
-	spawn("node", [SONG, "play", evenement], { detached: true, stdio: "ignore", windowsHide: true })
+	spawn("node", [SONG, "play", evenement, "--harness", "opencode"], { detached: true, stdio: "ignore", windowsHide: true })
 		.on("error", () => {})
 		.unref();
 }

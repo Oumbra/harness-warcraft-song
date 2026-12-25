@@ -7,7 +7,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 const SONG = join(homedir(), ".harness-warcraft-song", "song.mjs");
 
 function jouer(evenement: "start" | "end") {
-	spawn("node", [SONG, "play", evenement], { detached: true, stdio: "ignore", windowsHide: true })
+	spawn("node", [SONG, "play", evenement, "--harness", "pi"], { detached: true, stdio: "ignore", windowsHide: true })
 		.on("error", () => {})
 		.unref();
 }
@@ -32,9 +32,9 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.registerCommand("process-song", {
-		description: "Active ou coupe les sons des harnais",
-		handler: async (_args, ctx) => {
-			const res = await pi.exec("node", [SONG, "toggle"]);
+		description: "Active ou coupe les sons de Pi (status : affiche l'état)",
+		handler: async (args, ctx) => {
+			const res = await pi.exec("node", [SONG, "toggle", "--harness", "pi", args.trim()]);
 			if (res.code === 0) ctx.ui.notify(res.stdout.trim(), "info");
 			else ctx.ui.notify(`Échec de la bascule des sons : ${res.stderr.trim()}`, "error");
 		},

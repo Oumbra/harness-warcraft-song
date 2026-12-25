@@ -13,9 +13,9 @@ export const DESTINATION = join(MAISON, `.${MARQUE}`);
 
 // Barres obliques et guillemets doubles : même ligne valable dans sh, cmd et PowerShell.
 const SONG = `node "${join(DESTINATION, "song.mjs").replaceAll("\\", "/")}"`;
-const ENVOI = `${SONG} play start`;
-const FIN = `${SONG} play end`;
-const BASCULE = `${SONG} toggle`;
+const envoi = (id) => `${SONG} play start --harness ${id}`;
+const fin = (id) => `${SONG} play end --harness ${id}`;
+const bascule = (id) => `${SONG} toggle --harness ${id}`;
 
 const config = process.env.XDG_CONFIG_HOME || join(MAISON, ".config");
 const claude = process.env.CLAUDE_CONFIG_DIR || join(MAISON, ".claude");
@@ -27,7 +27,7 @@ const goose = windows ? join(process.env.APPDATA ?? MAISON, "Block", "goose", "c
 const greffonGoose = join(MAISON, ".agents", "plugins", MARQUE);
 const aider = join(MAISON, ".aider.conf.yml");
 
-const DESCRIPTION = "Active ou coupe les sons des harnais (début et fin de tâche)";
+const DESCRIPTION = "Active ou coupe les sons de ce harnais (avec status, affiche seulement leur état)";
 const CONSIGNE = "Réponds uniquement par le résultat, en une ligne.";
 
 const texteSkill = (entete, corps) => `---
@@ -39,10 +39,14 @@ ${entete}---
 ${corps}
 `;
 // Le modèle lance la commande lui-même, là où le harnais ne sait pas l'exécuter avant l'envoi.
-const skillModele = (entete = "") =>
-	texteSkill(entete, `Lance exactement cette commande, une seule fois, sans rien faire d'autre :\n\n\`${BASCULE}\`\n\n${CONSIGNE}`);
+const ETAT = "Si l'utilisateur a écrit « status » après le nom de la commande, ajoute ` status` à la fin de la ligne.";
+const skillModele = (id, entete = "") =>
+	texteSkill(
+		entete,
+		`Lance exactement cette commande, une seule fois, sans rien faire d'autre :\n\n\`${bascule(id)}\`\n\n${ETAT}\n\n${CONSIGNE}`,
+	);
 const deja = (injection) =>
-	`La bascule vient d'être exécutée. Résultat :\n\n${injection}\n\n${CONSIGNE} N'appelle aucun outil et ne relance pas la bascule.`;
+	`La commande vient d'être exécutée. Résultat :\n\n${injection}\n\n${CONSIGNE} N'appelle aucun outil et ne la relance pas.`;
 const commandeMd = (injection) => `---\ndescription: ${DESCRIPTION}\n---\n\n<!-- Installé par ${MARQUE} -->\n${deja(injection)}\n`;
 const source = (nom) => readFileSync(join(ICI, nom), "utf8");
 const json = (objet) => `${JSON.stringify(objet, null, 2)}\n`;
@@ -56,10 +60,13 @@ export const HARNAIS = [
 		usage: "/process-song",
 		installer() {
 			const hook = (command) => ({ type: "command", command, async: true });
-			hooksJson(join(claude, "settings.json"), { UserPromptSubmit: hook(ENVOI), Stop: hook(FIN) });
+			hooksJson(join(claude, "settings.json"), { UserPromptSubmit: hook(envoi("claude")), Stop: hook(fin("claude")) });
 			deposer(
 				join(claude, "skills", "process-song", "SKILL.md"),
-				texteSkill(`disable-model-invocation: true\nallowed-tools: Bash(${BASCULE})\n`, deja(`!\`${BASCULE}\``)),
+				texteSkill(
+					`argument-hint: "[status]"\ndisable-model-invocation: true\nallowed-tools: Bash(${bascule("claude")}:*)\n`,
+					deja(`!\`${bascule("claude")} "$ARGUMENTS"\``),
+				),
 			);
 		},
 	},
@@ -82,7 +89,7 @@ export const HARNAIS = [
 		usage: "/process-song",
 		installer() {
 			deposer(join(config, "opencode", "plugins", `${MARQUE}.js`), source("opencode.js"));
-			deposer(join(config, "opencode", "commands", "process-song.md"), commandeMd(`!\`${BASCULE}\``));
+			deposer(join(config, "opencode", "commands", "process-song.md"), commandeMd(`!\`${bascule("opencode")} "$ARGUMENTS"\``));
 			retirerAncien(join(config, "opencode", "plugins", "sons.js")); // ancienne version
 		},
 	},
@@ -95,10 +102,10 @@ export const HARNAIS = [
 		note: "au prochain lancement, ouvrir /hooks et approuver les deux hooks : Codex les ignore sinon",
 		installer() {
 			hooksJson(join(codex, "hooks.json"), {
-				UserPromptSubmit: { type: "command", command: `${ENVOI} --intercept`, timeout: 10 },
-				Stop: { type: "command", command: FIN, timeout: 10 },
+				UserPromptSubmit: { type: "command", command: `${envoi("codex")} --intercept`, timeout: 10 },
+				Stop: { type: "command", command: fin("codex"), timeout: 10 },
 			});
-			deposer(join(codex, "skills", "process-song", "SKILL.md"), skillModele());
+			deposer(join(codex, "skills", "process-song", "SKILL.md"), skillModele("codex"));
 		},
 	},
 	{
@@ -111,9 +118,9 @@ export const HARNAIS = [
 			const hook = (command) => [{ type: "command", command, timeoutSec: 10 }];
 			deposer(
 				join(copilot, "hooks", `${MARQUE}.json`),
-				json({ version: 1, hooks: { userPromptSubmitted: hook(ENVOI), agentStop: hook(FIN) } }),
+				json({ version: 1, hooks: { userPromptSubmitted: hook(envoi("copilot")), agentStop: hook(fin("copilot")) } }),
 			);
-			deposer(join(copilot, "skills", "process-song", "SKILL.md"), skillModele());
+			deposer(join(copilot, "skills", "process-song", "SKILL.md"), skillModele("copilot"));
 		},
 	},
 	{
@@ -127,12 +134,12 @@ export const HARNAIS = [
 			const hook = (evenement) => ({
 				type: "command",
 				command: "node",
-				args: [join(DESTINATION, "song.mjs"), "play", evenement],
+				args: [join(DESTINATION, "song.mjs"), "play", evenement, "--harness", "qwen"],
 				async: true,
 				timeout: 10,
 			});
 			hooksJson(join(qwen, "settings.json"), { UserPromptSubmit: hook("start"), Stop: hook("end") });
-			deposer(join(qwen, "commands", "process-song.md"), commandeMd(`!{${BASCULE}}`));
+			deposer(join(qwen, "commands", "process-song.md"), commandeMd(`!{${bascule("qwen")} {{args}}}`));
 		},
 	},
 	{
@@ -147,7 +154,7 @@ export const HARNAIS = [
 				join(greffonGoose, "plugin.json"),
 				json({ name: MARQUE, version: "1.0.0", description: "Sons au début et à la fin du travail" }),
 			);
-			deposer(join(greffonGoose, "hooks", "hooks.json"), json({ hooks: { UserPromptSubmit: hook(ENVOI), Stop: hook(FIN) } }));
+			deposer(join(greffonGoose, "hooks", "hooks.json"), json({ hooks: { UserPromptSubmit: hook(envoi("goose")), Stop: hook(fin("goose")) } }));
 			const recette = join(greffonGoose, "process-song.yaml");
 			deposer(
 				recette,
@@ -157,7 +164,8 @@ export const HARNAIS = [
 					`description: "${DESCRIPTION}"`,
 					"prompt: |",
 					"  Lance exactement cette commande, une seule fois, sans rien faire d'autre :",
-					`  ${BASCULE}`,
+					`  ${bascule("goose")}`,
+					`  ${ETAT}`,
 					`  ${CONSIGNE}`,
 					"",
 				].join("\n"),
@@ -173,12 +181,12 @@ export const HARNAIS = [
 		usage: "ctrl+p puis user:process-song",
 		installer() {
 			bloc(join(config, "crush", "crushrc"), [
-				`hook add TurnStart --command '${ENVOI}' --name "${MARQUE}-start" --timeout 10`,
-				`hook add TurnEnd --command '${FIN}' --name "${MARQUE}-end" --timeout 10`,
+				`hook add TurnStart --command '${envoi("crush")}' --name "${MARQUE}-start" --timeout 10`,
+				`hook add TurnEnd --command '${fin("crush")}' --name "${MARQUE}-end" --timeout 10`,
 			]);
 			deposer(
 				join(config, "crush", "skills", "process-song", "SKILL.md"),
-				skillModele("user-invocable: true\ndisable-model-invocation: true\n"),
+				skillModele("crush", "user-invocable: true\ndisable-model-invocation: true\n"),
 			);
 		},
 	},
@@ -187,10 +195,10 @@ export const HARNAIS = [
 		nom: "Aider",
 		commandes: ["aider"],
 		fichier: aider,
-		usage: `!${BASCULE}`,
+		usage: `!${bascule("aider")}`,
 		note: "son de fin seulement : Aider n'a ni hook à l'envoi, ni commande personnalisée",
 		installer() {
-			bloc(aider, ["notifications: true", `notifications-command: '${FIN}'`], /^notifications([-_]command)?:/m);
+			bloc(aider, ["notifications: true", `notifications-command: '${fin("aider")}'`], /^notifications([-_]command)?:/m);
 		},
 	},
 ];

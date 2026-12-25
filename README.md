@@ -63,14 +63,17 @@ harness writes by itself, such as the plugin list Goose keeps in `config.yaml`, 
 | Qwen Code | yes | yes | `/process-song`, asks for confirmation |
 | Goose | yes | yes | `/process-song`, run by the model |
 | Crush | yes | yes | `ctrl+p`, then `user:process-song`, run by the model |
-| Aider | **no** | yes | `!node "<home>/.harness-warcraft-song/song.mjs" toggle` |
+| Aider | **no** | yes | `!node "<home>/.harness-warcraft-song/song.mjs" toggle --harness aider` |
 
 - **Codex** ignores hooks until you approve them: open `/hooks` on first launch and approve both.
 - **Aider** has no hook for submitted messages and no custom commands.
-- The switch is shared: turning sounds off in one harness turns them off in all of them.
+- The switch applies to the current harness only.
+- `/process-song status` shows whether sounds are on or off in the current harness, without changing anything
+  (`$process-song status` in Codex). In Crush, ask for `status` in the message. In Aider, add ` status` at the end of
+  the line.
 
-Outside a harness: `node ~/.harness-warcraft-song/song.mjs toggle|on|off|status|test` (`status` prints the current
-state, `test` plays one sound of each kind).
+Outside a harness: `node ~/.harness-warcraft-song/song.mjs toggle|on|off|test` (`test` plays one sound of each kind).
+These act on every harness; add `--harness pi` to target one.
 
 ## Sounds
 
@@ -98,16 +101,16 @@ project, not affiliated with or endorsed by Blizzard. The files will be removed 
 - `src/saisie.mjs`: the selection prompt shared by both scripts.
 - `src/fichiers.mjs`: configuration file edits. The original is copied to `*.avant-harness-warcraft-song` before
   the first change. A file in an unexpected format is reported and left untouched.
-- `src/song.mjs`: copied to `~/.harness-warcraft-song` and called by every harness. Sounds are off when a file
-  named `desactive` exists next to it.
+- `src/song.mjs`: copied to `~/.harness-warcraft-song` and called by every harness. A file named
+  `desactive` next to it turns every harness off, `desactive-<name>` turns one off.
 - `src/pi.ts`, `src/opencode.js`: extensions for the harnesses that have no command-line hooks.
 
 ## Test status
 
 Run the automated tests with `node --test`. They use a temporary home folder, need no harness and play no sound.
-On 2026-12-24, all 10 passed on Windows 11 and on Ubuntu 22.04 (WSL).
+On 2026-12-25, all 12 passed on Windows 11 and on Ubuntu 22.04 (WSL).
 
-The integrations were also checked on Windows with the real CLIs, a throwaway home folder and a mock model:
+Before the per-harness switch was added, the integrations were also checked on Windows with the real CLIs, a throwaway home folder and a mock model:
 
 | Harness | Sounds triggered | `process-song` |
 | --- | --- | --- |

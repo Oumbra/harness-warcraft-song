@@ -100,19 +100,61 @@ test("bascule, interception Codex et lecture", async () => {
 	installer("--harness", "codex");
 	const journal = chemin("journal");
 	const env = { HARNESS_SONG_JOURNAL: journal };
-	const intercepter = (prompt) => song(["play", "start", "--intercept"], { env, entree: JSON.stringify({ prompt }) }).stdout;
+	const intercepter = (prompt) => song(["play", "start", "--harness", "codex", "--intercept"], { env, entree: JSON.stringify({ prompt }) }).stdout;
 
-	assert.equal(song(["toggle"]).stdout.trim(), "Sons coupés");
-	song(["play", "end"], { env });
-	assert.deepEqual(JSON.parse(intercepter("$process-song")), { decision: "block", reason: "Sons activés" });
+	assert.equal(song(["toggle", "--harness", "codex"]).stdout.trim(), "Sons coupés pour codex");
+	song(["play", "end", "--harness", "codex"], { env });
+	assert.deepEqual(JSON.parse(intercepter("$process-song")), { decision: "block", reason: "Sons activés pour codex" });
+	assert.equal(JSON.parse(intercepter("$process-song status")).reason, "Sons activés pour codex");
 	assert.equal(intercepter("bonjour"), "");
 	await new Promise((ok) => setTimeout(ok, 2500));
 	assert.equal(readFileSync(journal, "utf8"), "start\n"); // rien pendant la coupure
 });
 
+test("réglage par harnais", async () => {
+	installer("--harness", "claude,pi,codex");
+	const dire = (...args) => song(args).stdout.trim();
+	const journal = chemin("journal");
+	const env = { HARNESS_SONG_JOURNAL: journal };
+
+	assert.equal(dire("toggle", "--harness", "pi", ""), "Sons coupés pour pi"); // "" : commande tapée sans argument
+	assert.equal(dire("status"), "Sons activés, sauf pour : pi");
+	song(["play", "start", "--harness", "pi"], { env });
+	song(["play", "end", "--harness", "claude"], { env });
+
+	// Un seul harnais réactivé quand tout est coupé : les autres restent coupés.
+	assert.equal(dire("toggle", "--harness", "pi", "status"), "Sons coupés pour pi");
+	assert.equal(dire("toggle", "--harness", "claude", "status"), "Sons activés pour claude");
+	assert.equal(dire("off"), "Sons coupés pour tous les harnais");
+	assert.equal(dire("status"), "Sons coupés");
+	assert.equal(dire("toggle", "--harness", "pi"), "Sons activés pour pi");
+	assert.equal(dire("status"), "Sons activés, sauf pour : claude, codex");
+
+	// Tous coupés un par un : la bascule générale réactive tout.
+	dire("off", "--harness", "pi");
+	assert.equal(dire("toggle", "--harness", "pi", "status"), "Sons coupés pour pi");
+	assert.equal(dire("status"), "Sons coupés");
+	assert.equal(dire("toggle"), "Sons activés pour tous les harnais");
+	assert.equal(dire("status"), "Sons activés");
+
+	for (const args of [["toggle", "all"], ["toggle", "--harness", "pi", "statu"], ["off", "status"], ["toggle", "--harness"], ["toggle", "--harness", "../x"]]) assert.equal(song(args).status, 1);
+	assert.equal(dire("status"), "Sons activés");
+	await new Promise((ok) => setTimeout(ok, 2500));
+	assert.equal(readFileSync(journal, "utf8"), "end\n");
+});
+
+test("chaque harnais transmet son nom", () => {
+	installer("--harness", TOUS);
+	const fichiers = Object.entries(contenu()).filter(([f]) => !/song\.mjs$|installation\.json$/.test(f));
+	const tout = fichiers.map(([, texte]) => texte).join("\n");
+	for (const id of TOUS.split(",")) assert.match(tout, new RegExp(`--harness"?,?\\s*"?${id}\\b`));
+	assert.doesNotMatch(tout, /song\.mjs\\?" (play (start|end)|toggle)(?! --harness)/);
+});
+
 test("profil vierge : aucun fichier ni dossier ne subsiste", () => {
 	installer("--harness", TOUS);
-	song(["off"]);
+	song(["off", "--harness", "pi"]);
+	song(["off", "--harness", "claude"]);
 	assert.equal(retirer("--all").status, 0);
 	assert.deepEqual(readdirSync(maison), []);
 	assert.match(retirer("--all").stdout, /Rien à retirer/);

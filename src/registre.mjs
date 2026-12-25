@@ -80,6 +80,7 @@ export function desinstaller(id) {
 	const registre = lireRegistre();
 	const messages = registre.harnais[id].map(annuler).filter(Boolean);
 	delete registre.harnais[id];
+	rmSync(join(DESTINATION, `desactive-${id}`), { force: true });
 	supprimerDossiers(registre);
 	ecrireRegistre(registre);
 	return messages;
@@ -91,7 +92,7 @@ export const harnaisInstalles = () => Object.keys(lireRegistre().harnais).filter
 export function desinstallerMoteur() {
 	const registre = lireRegistre();
 	const messages = (registre.harnais[MOTEUR] ?? []).map(annuler).filter(Boolean);
-	rmSync(join(DESTINATION, "desactive"), { force: true });
+	for (const f of readdirSync(DESTINATION)) if (/^desactive(-[a-z]+)?$/.test(f)) rmSync(join(DESTINATION, f));
 	rmSync(REGISTRE);
 	supprimerDossiers(registre);
 	if (existsSync(DESTINATION)) messages.push(`${DESTINATION} : contient des fichiers ajoutés ou modifiés, laissé en place`);
