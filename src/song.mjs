@@ -51,7 +51,10 @@ function jouer(evenement, attendre = false) {
 		return;
 	}
 	// Processus détaché : le harnais n'attend jamais la fin du son.
-	spawn(...choix, { detached: true, stdio: "ignore", windowsHide: true })
+	// Windows : détaché, donc sans console, powershell.exe sort aussitôt sans jouer. Un node détaché le lance.
+	const relais = process.platform === "win32" && !JOURNAL;
+	const commande = relais ? [process.execPath, [fileURLToPath(import.meta.url), "_relay", son]] : choix;
+	spawn(...commande, { detached: true, stdio: "ignore", windowsHide: true })
 		.on("error", () => {})
 		.unref();
 }
@@ -101,6 +104,9 @@ switch (action) {
 		console.log(etat());
 		jouer("start", true);
 		jouer("end", true);
+		break;
+	case "_relay":
+		spawnSync(...lecteur(evenement), { stdio: "ignore", windowsHide: true });
 		break;
 	case "_journal":
 		// Écrit après un délai : prouve que le processus détaché survit à la fin du hook.
